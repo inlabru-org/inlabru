@@ -585,15 +585,20 @@ bru_comp.character <- function(
       if (component$main$type %in% c("factor", "fixed")) {
         if (is.null(fcall[["hyper"]])) {
           # TODO: allow configuration of the precision via prec.linear
+          prec <- fcall[["prec.linear"]] %||%
+            INLA::inla.set.control.fixed.default()$prec
           fixed_hyper_name <- glue("BRU_{label}_main_fixed_hyper")
           fcall[["hyper"]] <- as.symbol(fixed_hyper_name)
           bru_comp_env_extra(component, fixed_hyper_name) <-
             list(
               prec = list(
-                initial = log(INLA::inla.set.control.fixed.default()$prec),
+                initial = log(prec),
                 fixed = TRUE
               )
             )
+        }
+        if (!is.null(fcall[["prec.linear"]])) {
+          fcall[["prec.linear"]] <- NULL
         }
       }
     }

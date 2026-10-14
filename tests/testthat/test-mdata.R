@@ -106,6 +106,30 @@ test_that("mdata", {
     ),
     options = list(control.compute = list(cpo = TRUE))
   )
+  r2_bru <- bru(
+    ~ 0 +
+      fix(
+        ~ 1 + xx + zz + xx * zz,
+        model = "fixed",
+        prec.linear = 1.0
+      ),
+    bru_obs(
+      INLA::inla.mdata(cbind(y, E), cbind(1, x, z, x * z)) ~ .,
+      family = "0poisson",
+      data = data.frame(y, E, x, z, xx, zz),
+      control.family = list(
+        link.simple = link.simple,
+        hyper = list(
+          beta1 = list(param = c(0, 1)),
+          beta2 = list(param = c(0, 1)),
+          beta3 = list(param = c(0, 1)),
+          beta4 = list(param = c(0, 1)),
+          beta5 = list(param = c(0, 1))
+        )
+      )
+    ),
+    options = list(control.compute = list(cpo = TRUE))
+  )
 
   expect_equal(
     r_bru$summary.fixed$mean,
@@ -114,6 +138,17 @@ test_that("mdata", {
   )
   expect_equal(
     r_bru$summary.fixed$sd,
+    r$summary.random$fix$sd,
+    tolerance = lowtol
+  )
+
+  expect_equal(
+    r2_bru$summary.fixed$mean,
+    r$summary.random$fix$mean,
+    tolerance = lowtol
+  )
+  expect_equal(
+    r2_bru$summary.fixed$sd,
     r$summary.random$fix$sd,
     tolerance = lowtol
   )
