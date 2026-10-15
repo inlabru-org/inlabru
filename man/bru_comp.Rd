@@ -26,6 +26,7 @@ bru_component(...)
   nrow = NULL,
   ncol = NULL,
   copy = NULL,
+  scopy = NULL,
   weights_layer = NULL,
   weights_selector = NULL,
   group = 1L,
@@ -98,10 +99,13 @@ the latent model. Normally generated internally based on the mapping details.
 "rw2d", "rw2diid", and "matern2d". Default is \code{NULL}.}
 
 \item{copy}{character; label of other component that this component should
-be a copy of. If the \code{fixed = FALSE}, a scaling constant is estimated, via a
+be a copy of. If \code{fixed = FALSE}, a scaling constant is estimated, via a
 hyperparameter. If \code{fixed = TRUE}, the component scaling is fixed, by
 default to 1; for fixed scaling, it's more efficient to express the scaling
 in the predictor expression instead of making a copy component.}
+
+\item{scopy}{character; label of other component that this component should
+be a "smooth copy" of.}
 
 \item{group, group_mapper, group_layer, group_selector, ngroup}{Optional specification of kronecker/group model indexing.}
 

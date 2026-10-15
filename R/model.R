@@ -96,9 +96,10 @@ bru_model <- function(
 
   # Evaluate inputs for non-copy components
   is_copy <- vapply(components, function(x) !is.null(x[["copy"]]), TRUE)
+  is_scopy <- vapply(components, function(x) !is.null(x[["scopy"]]), TRUE)
   inputs <- bru_input(
     lhoods,
-    components = components[!is_copy],
+    components = components[!is_copy & !is_scopy],
     null.on.fail = FALSE
   )
 
@@ -129,6 +130,25 @@ bru_model <- function(
           return(inputs[[k]])
         }
         modifyList(inputs[[k]], inputs_copy[[k]], keep.null = TRUE)
+      }
+    )
+  }
+
+  # Evaluate inputs for scopy components
+  is_scopy <- vapply(components, function(x) !is.null(x[["scopy"]]), TRUE)
+  if (any(is_scopy)) {
+    inputs_scopy <- bru_input(
+      lhoods,
+      components = components[is_scopy],
+      null.on.fail = FALSE
+    )
+    inputs <- lapply(
+      seq_along(inputs),
+      function(k) {
+        if (length(inputs_scopy[[k]]) == 0) {
+          return(inputs[[k]])
+        }
+        modifyList(inputs[[k]], inputs_scopy[[k]], keep.null = TRUE)
       }
     )
   }

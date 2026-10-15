@@ -174,12 +174,14 @@ bru_component <- function(...) {
 #' (TODO: check if this parameter is still fully handled)
 #' @param nrow,ncol Number of rows and columns for `model` types
 #'  "rw2d", "rw2diid", and "matern2d". Default is `NULL`.
-# Copy feature
+# Copy features
 #' @param copy character; label of other component that this component should
-#' be a copy of. If the `fixed = FALSE`, a scaling constant is estimated, via a
+#' be a copy of. If `fixed = FALSE`, a scaling constant is estimated, via a
 #' hyperparameter. If `fixed = TRUE`, the component scaling is fixed, by
 #' default to 1; for fixed scaling, it's more efficient to express the scaling
 #' in the predictor expression instead of making a copy component.
+#' @param scopy character; label of other component that this component should
+#' be a "smooth copy" of.
 # Weights
 #' @param weights,weights_layer,weights_selector
 #' Optional specification of effect scaling weights.
@@ -250,8 +252,9 @@ bru_comp.character <- function(
   season.length = NULL,
   nrow = NULL,
   ncol = NULL,
-  # Copy feature
+  # Copy features
   copy = NULL,
+  scopy = NULL,
   # Weights
   weights_layer = NULL,
   weights_selector = NULL,
@@ -279,6 +282,7 @@ bru_comp.character <- function(
   # besag2, bym, bym2, besagproper, besagproper2, fgn, fgn2, ar1, ar1c, ar, ou,
   # generic, generic0, generic1, generic2, generic3, spde, spde2, spde3, iid1d,
   # iid2d, iid3d, iid4d, iid5d, 2diid, z, rw2d, rw2diid, slm, matern2d, copy,
+  # scopy,
   # clinear, sigm, revsigm, log1exp, logdist)
   #
   # Supported:
@@ -288,7 +292,7 @@ bru_comp.character <- function(
   # The label
   label <- object
 
-  if (is.null(model) && is.null(copy)) {
+  if (is.null(model) && is.null(copy) && is.null(scopy)) {
     # TODO: may need a special marker to autodetect factor and matrix variables,
     #       which can only be autodetected in a data-aware pass.
     model <- "linear"
@@ -312,6 +316,11 @@ bru_comp.character <- function(
     ) {
       if (is.null(control.group)) {
         control.group <- INLA::inla.set.control.group.default()
+      } else {
+        control.group <- modifyList(
+          INLA::inla.set.control.group.default(),
+          control.group
+        )
       }
       group_model <- control.group$model
     } else {
@@ -425,6 +434,7 @@ bru_comp.character <- function(
     subcomp,
     list(
       copy = copy,
+      scopy = scopy,
       marginal = if (is.null(marginal)) {
         NULL
       } else if (ibm_input_available(marginal)) {
@@ -506,10 +516,21 @@ bru_comp.character <- function(
       )
   } else {
     if (!is.null(copy)) {
+      if (!is.null(fcall[["control.group"]])) {
+        fcall[["control.group"]] <- NULL
+      }
       # Store copy-model name or object in the environment
       #    model_name <- paste0("BRU_", label, "_copy_model")
       #    fcall[["copy"]] <- component$copy # as.symbol(model_name)
       #    bru_comp_env_extra(component, model_name) <- component$copy
+    } else if (!is.null(scopy)) {
+      if (!is.null(fcall[["control.group"]])) {
+        fcall[["control.group"]] <- NULL
+      }
+      # Store scopy-model name or object in the environment
+      #    model_name <- paste0("BRU_", label, "_scopy_model")
+      #    fcall[["scopy"]] <- component$scopy # as.symbol(model_name)
+      #    bru_comp_env_extra(component, model_name) <- component$scopy
     } else {
       # Store model name or object in the environment
       model_name <- glue("BRU_{label}_main_model")
@@ -554,7 +575,7 @@ bru_comp.character <- function(
       }
     }
 
-    if (is.null(copy)) {
+    if (is.null(copy) && is.null(scopy)) {
       # These values were previously initialised by an INLA::f call, but ::f
       # should only be called by INLA, and never by inlabru, since it sets up
       # temporary files that will not be removed, and also requires data not
@@ -1113,7 +1134,8 @@ add_mappers.bru_comp_list <- function(
     inputs <- bru_input(lhoods, components = components)
   }
   is_copy <- vapply(components, function(x) !is.null(x[["copy"]]), TRUE)
-  for (k in which(!is_copy)) {
+  is_scopy <- vapply(components, function(x) !is.null(x[["scopy"]]), TRUE)
+  for (k in which(!is_copy & !is_scopy)) {
     components[[k]] <- add_mappers(
       components[[k]],
       lhoods,
@@ -1138,6 +1160,25 @@ add_mappers.bru_comp_list <- function(
     components[[k]] <- add_mappers_copy(
       components[[k]],
       components[[components[[k]][["copy"]]]]
+    )
+  }
+  for (k in which(is_scopy)) {
+    if (is.null(components[[k]][["scopy"]])) {
+      stop(paste0(
+        "Internal error: scopy model detected, ",
+        "but no scopy information available."
+      ))
+    }
+    if (is.null(components[[components[[k]][["scopy"]]]])) {
+      stop(glue(
+        "Could not find component '{components[[k]][['scopy']]}'",
+        " to use as scopy for component '{components[[k]][['label']]}'."
+      ))
+    }
+
+    components[[k]] <- add_mappers_copy(
+      components[[k]],
+      components[[components[[k]][["scopy"]]]]
     )
   }
   components
@@ -1973,6 +2014,7 @@ summary.bru_comp <- function(object, ..., depth = Inf, verbose = TRUE) {
   result <- list(
     "Label" = object[["label"]],
     "Copy_of" = object[["copy"]],
+    "SCopy_of" = object[["scopy"]],
     "Type" = paste0(
       unlist(lapply(
         c("main", "group", "replicate"),
@@ -2018,6 +2060,11 @@ summary.bru_comp <- function(object, ..., depth = Inf, verbose = TRUE) {
       } else {
         glue("(={object[['copy']]})")
       },
+      if (is.null(object[["scopy"]])) {
+        NULL
+      } else {
+        glue("(={object[['scopy']]})")
+      },
       ": ",
       paste0(
         unlist(lapply(
@@ -2051,6 +2098,9 @@ summary.bru_comp_list <- function(object, verbose = TRUE, ...) {
   )
   for (cp in which(vapply(result, function(x) !is.null(x$Copy_of), FALSE))) {
     result[[cp]]$Type <- result[[result[[cp]][["Copy_of"]]]][["Type"]]
+  }
+  for (cp in which(vapply(result, function(x) !is.null(x$SCopy_of), FALSE))) {
+    result[[cp]]$Type <- result[[result[[cp]][["SCopy_of"]]]][["Type"]]
   }
   class(result) <- c("summary_bru_comp_list", "list")
   result
