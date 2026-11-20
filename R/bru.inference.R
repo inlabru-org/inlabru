@@ -2681,6 +2681,45 @@ bru_obs <- function(
     BRU_weights = weights
   )
 
+  if (!is.null(options[["control.family"]])) {
+    if (is.null(control.family)) {
+      bru_log_warn(
+        glue(
+          "options$control.family is deprecated.\n",
+          "Use direct control.family argument(s) to bru_obs() instead."
+        )
+      )
+    } else {
+      bru_log_warn(
+        glue(
+          "options$control.family option overrides settings in likelihood.\n",
+          "Use direct control.family argument(s) to bru_obs() instead."
+        )
+      )
+    }
+    control.family <- options[["control.family"]]
+  }
+  if (
+    !is.null(control.family) &&
+      !all(
+        names(control.family) %in%
+          names(INLA::control.family())
+      )
+  ) {
+    oxford_collapse <- function(x, sep = ", ", width = Inf, word = "and") {
+      last <- if (length(x) >= 3L) {
+        glue::glue(", {word} ")
+      } else {
+        glue::glue(" {word} ")
+      }
+      glue::glue_collapse(x, sep = sep, width = width, last = last)
+    }
+    stop(glue(
+      "Invalid control.family arguments: ",
+      "{oxford_collapse(setdiff(names(control.family), names(INLA::control.family())))}"
+    ))
+  }
+
   # Prototype object
   lh <- structure(
     list(
@@ -3283,13 +3322,7 @@ bru_obs_control_family <- function(x, control.family = NULL, ...) {
 #' @export
 #' @rdname bru_obs_methods
 bru_obs_control_family.bru_obs <- function(x, control.family = NULL, ...) {
-  if (!is.null(control.family)) {
-    control.family
-  } else if (is.null(x[["control.family"]])) {
-    list()
-  } else {
-    x[["control.family"]]
-  }
+  control.family %||% x[["control.family"]] %||% list()
 }
 
 #' @export
@@ -3316,6 +3349,14 @@ bru_obs_control_family.bru_obs_list <- function(x, control.family = NULL, ...) {
         )
       )
     }
+    control.family <- lapply(
+      seq_along(x),
+      function(k) {
+        bru_obs_control_family(x[[k]], control.family[[k]])
+      }
+    )
+    # inla() requires a unnamed list of lists
+    names(control.family) <- NULL
   } else {
     control.family <- lapply(x, bru_obs_control_family)
     # inla() requires a unnamed list of lists
@@ -4951,7 +4992,6 @@ bru_line_search <- function(
         )
       )
 
-    # jarl-ignore browser: Special debug use
     # jarl-ignore undesirable_function: Special debug use
     browser()
   }

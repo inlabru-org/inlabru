@@ -456,7 +456,9 @@ evaluate_predictor <- function(
               env = .envir
             )
             if (!identical(.cache_state_index, .iid_cache_index)) {
+              # jarl-ignore undesirable_operator: Intentional
               .iid_cache_index <<- .cache_state_index
+              # jarl-ignore undesirable_operator: Intentional
               .iid_cache <<- list()
             }
             key <- as.character(main[not_ok])
@@ -468,6 +470,7 @@ evaluate_predictor <- function(
                 env = .envir
               )
               for (k in unique(key[not_cached])) {
+                # jarl-ignore undesirable_operator: Intentional
                 .iid_cache[k] <<- rnorm(1, mean = 0, sd = .prec^-0.5)
               }
             }
