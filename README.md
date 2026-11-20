@@ -1,7 +1,7 @@
 
 <!-- README.md is generated from README.Rmd. Please edit that file -->
 
-# inlabru
+# inlabru <a href="https://inlabru-org.github.io/inlabru/"><img src="man/figures/logo.png" align="right" height="138" alt="inlabru website" /></a>
 
 <!-- badges: start -->
 

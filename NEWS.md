@@ -10,6 +10,10 @@
   linked incorrect state elements (`2.15.0.9005`)
 * Add support for `prec.linear` for `model = "factor"`and `"fixed"`
   (`2.15.0.9006`)
+* Handle `control.family` being present in the `options`argument of `bru_obs()`,
+  with a warning that it should normally be given as a direct argument instead
+  (`2.15.0.9007`)
+* Add hex logo, thanks to Jafet Belmont Osuna (`2.15.0.9007`)
 
 # inlabru 2.15.0
 
