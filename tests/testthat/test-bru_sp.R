@@ -18,4 +18,14 @@ test_that("sp data detected", {
       "was deprecated in inlabru 2.12.0.9023."
     )
   )
+
+  withr::local_options(lifecycle_verbosity = "warning")
+  expect_no_error(
+    {
+      fit_sp <- bru(
+        as.integer(date) ~ field(sp::coordinates, model = "fixed"),
+        data = gorillas_sp()$nests
+      )
+    }
+  )
 })

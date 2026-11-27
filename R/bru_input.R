@@ -201,7 +201,11 @@ bru_input.bru_input <- function(
       return(NULL)
     }
 
-    if (identical(as.character(x$input), "coordinates")) {
+    input_string <- paste0(rlang::as_label(x$input), collapse = "\n")
+    if (
+      identical(input_string, "coordinates") ||
+        identical(input_string, "sp::coordinates")
+    ) {
       tryCatch(
         expr = {
           # Return SpatialPoints instead of a matrix

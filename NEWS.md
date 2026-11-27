@@ -1,19 +1,26 @@
 # inlabru (development version)
 
+## Feature improvements
+
 * Improve default `is_rowwise` detection logic for `bru_obs()` (`2.15.0.9001`)
+* More robust detection of INLA installation issues in `bru_safe_inla()`and
+  `local_bru_safe_inla()` (`2.15.0.9004`)
+* Add support for `prec.linear` for `model = "factor"`and `"fixed"`
+  (`2.15.0.9006`)
+* Add hex logo, thanks to Jafet Belmont Osuna (`2.15.0.9007`)
+
+## Bug fixes
+
 * Fix crash (issue #315) in multilikelihood aggregation model linearisation
   (`2.15.0.9002`)
 * Namespace cleanup (`2.15.0.9003`)
-* More robust detection of INLA installation issues in `bru_safe_inla()`and
-  `local_bru_safe_inla()` (`2.15.0.9004`)
 * Bugfix for `ibm_jacobian<bm_logitaverage>`, where parts of the calculations
   linked incorrect state elements (`2.15.0.9005`)
-* Add support for `prec.linear` for `model = "factor"`and `"fixed"`
-  (`2.15.0.9006`)
 * Handle `control.family` being present in the `options`argument of `bru_obs()`,
   with a warning that it should normally be given as a direct argument instead
   (`2.15.0.9007`)
-* Add hex logo, thanks to Jafet Belmont Osuna (`2.15.0.9007`)
+* Update quosure-to-character conversion for diagnostic messages from
+  `as.character` to `as_label` (`2.15.0.9008`)
 
 # inlabru 2.15.0
 
