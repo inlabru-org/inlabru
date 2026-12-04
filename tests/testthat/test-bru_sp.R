@@ -20,12 +20,14 @@ test_that("sp data detected", {
   )
 
   withr::local_options(lifecycle_verbosity = "warning")
-  expect_no_error(
-    {
-      fit_sp <- bru(
-        as.integer(date) ~ field(sp::coordinates, model = "fixed"),
-        data = gorillas_sp()$nests
-      )
-    }
+  suppressWarnings(
+    expect_no_error(
+      {
+        fit_sp <- bru(
+          as.integer(date) ~ field(sp::coordinates, model = "fixed"),
+          data = gorillas_sp()$nests
+        )
+      }
+    )
   )
 })
