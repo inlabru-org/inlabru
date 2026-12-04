@@ -2714,9 +2714,10 @@ bru_obs <- function(
       }
       glue::glue_collapse(x, sep = sep, width = width, last = last)
     }
+    invalid_nm <- setdiff(names(control.family), names(INLA::control.family()))
     stop(glue(
       "Invalid control.family arguments: ",
-      "{oxford_collapse(setdiff(names(control.family), names(INLA::control.family())))}"
+      "{oxford_collapse(invalid_nm)}"
     ))
   }
 
